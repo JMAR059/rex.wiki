@@ -1,7 +1,7 @@
 # Prerequisites
 
 Backend development was done using Visual Studio Code and Ubuntu to run python3 and handle git. These are optional and up to preference. Any code editor that is good for editing Python 3.5 or higher and a way to run it, such as a Linux command terminal, is all that is needed. For install guides on having the most similar environment used:
-- [Ubuntu from Microsoft Store](https://apps.microsoft.com/detail/9pn20msr04dw?hl=en-us&gl=US) 
+- [Ubuntu 22.04.03 from Microsoft Store](https://apps.microsoft.com/detail/9pn20msr04dw?hl=en-us&gl=US) 
 - [Python3 on Linux](https://linuxize.com/post/how-to-install-python-on-ubuntu-22-04/)
 - [Visual Studio Code to Connect with WSL Connection](https://learn.microsoft.com/en-us/windows/wsl/tutorials/wsl-vscode) (Recommended to connect Ubuntu directly into VSC)
 
