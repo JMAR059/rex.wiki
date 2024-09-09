@@ -1,6 +1,6 @@
 # Overview of Model
 
-Our relational calculator model offers an extensive string parser to calculate relational algebra queries in a tree structure. This allows a view into each seperate operation to analyze and understand each step in the query. Each operation uses Pandas dataframes as the data for a relation in order to modify them and save their results. A visual representation of the goal for the model can be found in our [first RCOS pitch](https://docs.google.com/presentation/d/1npq94EpXQy737x0-UECvChAfOH1PbVa03hWvR8iHouc/edit?usp=sharing).
+Our relational calculator model offers an extensive string parser to calculate relational algebra queries in a tree structure. This allows a view into each seperate operation to analyze and understand each step in the query. Each operation uses Pandas dataframes as the data for a relation in order to modify them and save their results in each step. A visual representation of the goal for the model can be found in our [first RCOS pitch](https://docs.google.com/presentation/d/1npq94EpXQy737x0-UECvChAfOH1PbVa03hWvR8iHouc/edit?usp=sharing).
 
 There are some special syntax rules to help with the parser and also mirror the syntax used in the Database Systems class:
 - Each operation can be written using its symbol or text representation: (union/∨, intersect/∧, etc.)
@@ -32,3 +32,51 @@ There are some special syntax rules to help with the parser and also mirror the 
 3. To calculate the results, call .resolve() from the top of the tree to recursively calculate the query from the bottom up. The method call returns the resulting dataframe, however each node holds their own dataframe from each step to analyze how they are calculated. 
 
 Steps 1 and 2 can be found in [relationParsing.py](https://github.com/JMAR059/rex/blob/main/src/relationalAlgebra/relationParsing.py), Step 3 can be found in [relationNodes.py](https://github.com/JMAR059/rex/blob/main/src/relationalAlgebra/relationNodes.py).
+
+
+# Relation Nodes and Tree
+
+The query representation in a tree is made up of relation nodes. These nodes represent either an operation(union, select, join) where it's children are the dataframes/relations they are acting on, or if they are a leaf node, they should represent a known relation (such as R, S, T) that is from a given relations dictionary. The nodes are built using inheritance in order to have the tree work with pointers and group similar operations into the same class.
+
+### Class Structure
+```mermaid
+classDiagram
+    relationNode <|-- setOperation
+    relationNode <|-- singleOpNode
+    relationNode <|-- joinOpNode
+    relationNode : String userInput
+    relationNode : pd.DataFrame resultDF
+    relationNode : resolve()
+    joinOpNode <|-- joinOpWithConditionNode
+    class setOperation{
+      String setOp
+      relationNode LHSVariable
+      relationNOde RHSVariable  
+    }
+    class singleOpNode{
+      String singleOp
+      String condition
+      relationNOde SingleVariable  
+    }
+    class joinOpNode{
+        String joinOp
+        relationNode LHSVariable
+        relationNode RHSVariable
+    }
+    class joinOpWithConditionNode {
+        String condition
+    }
+```
+The nodes' most important attributes are the resultDF, pointers, and 'op' symbol, as those are what are used to run the operation functions on the dataframes found in [dataframeOperations.py](https://github.com/JMAR059/rex/blob/main/src/relationalAlgebra/dataframeOperations.py). The logic done on these tables is done to simulate the exact relational algebra logic learned in class. These, along with the groupings of the classes, are:
+- setOperation:
+  - Union: Rows found in both relation 1 and 2
+  - Difference: All rows that are in relation 1 but not relation 2
+  - Intersection: Rows found in relation 1 and 2, but not both
+- singleOpNode:
+  - Project: All rows from one relation with only the filtered columns
+  - Select: All rows from one relation matching the given condition
+- joinOpNode:
+  - Cartesian Product: The combination of combining all rows in relation 1, with all rows in relation 2. Any columns with the same name will be differentiated with a 1 and 2 appended (R X S with column D, will have D1 and D2)
+  - Natural Join: All rows from relation 1 and 2 that have the same value on their shared columns
+- JoinOpWithConditionNode:
+  - Theta Join: The cartesian product of relation 1 and 2 with rows filtered by the given condition
