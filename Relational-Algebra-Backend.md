@@ -36,9 +36,9 @@ Steps 1 and 2 can be found in [relationParsing.py](https://github.com/JMAR059/re
 
 # Relation Nodes and Tree
 
+### Class Structure
 The query representation in a tree is made up of relation nodes. These nodes represent either an operation(union, select, join) where it's children are the dataframes/relations they are acting on, or if they are a leaf node, they should represent a known relation (such as R, S, T) that is from a given relations dictionary. The nodes are built using inheritance in order to have the tree work with pointers and group similar operations into the same class.
 
-### Class Structure
 ```mermaid
 classDiagram
     relationNode <|-- setOperation
@@ -67,6 +67,7 @@ classDiagram
         String condition
     }
 ```
+### Available Nodes
 The nodes' most important attributes are the resultDF, pointers, and 'op' symbol, as those are what are used to run the operation functions on the dataframes found in [dataframeOperations.py](https://github.com/JMAR059/rex/blob/main/src/relationalAlgebra/dataframeOperations.py). The logic done on these tables is done to simulate the exact relational algebra logic learned in class. These, along with the groupings of the classes, are:
 - setOperation:
   - Union: Rows found in both relation 1 and 2
@@ -80,3 +81,21 @@ The nodes' most important attributes are the resultDF, pointers, and 'op' symbol
   - Natural Join: All rows from relation 1 and 2 that have the same value on their shared columns
 - JoinOpWithConditionNode:
   - Theta Join: The cartesian product of relation 1 and 2 with rows filtered by the given condition
+
+# Relational Algebra Parser
+
+### Algorithm Overview
+The relational algebra parser works similarly to any basic text parser, finding patterns by going one character at a time, building components from the next characters as the syntax allows, then repeating the process. The parser is no different, going through the line determing what a character builds next based on the rules of relational algebra. The following flow diagram has been constructed as a high level overview of the algorithm. Boxes indicate components/'building modes' of what is being built from the next few characters, and arrows represent conditions for the characters that trigger the parser to decide what the next component is. For example, the start of a query (thus the parser) can be begin with an operation character or a relation, but this depends on whether what was found was a singleton operation symbol or a first valid character of a relation.
+
+```mermaid
+flowchart TD
+    A{Start} -->|singleton operation| operation[operation]
+    A --> |valid relation character| Relation[Relation]
+    Relation --> |non singleton operation| operation[Operation Symbol]
+    operation --> |optional or needed condition|condition[Condition]
+    operation --> |valid relation character| Relation
+    condition --> Relation
+    Relation -.-> |singleOp or two relations already found|Build
+    Build --> |non singleton operation|operation
+    Build -.-> |end of input line| End{Done}
+```
