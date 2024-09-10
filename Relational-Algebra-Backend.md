@@ -157,7 +157,7 @@ The best way to handle these variables and their conversions is still being eval
 
 Evaluate runs this logic recursively, and compoundStatements compare according to their compound clause to choose the logic for its boolean statements appropriately.
 
-### Parser
+### Boolean Parser
 
 The parser works in a linear way, always knowing what comes next to form the next part of a boolean statment, being chained by compound statements. The linear process is due to the strict syntax and semantics of boolean logic.
 ```mermaid
