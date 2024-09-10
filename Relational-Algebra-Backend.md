@@ -114,3 +114,60 @@ The parser will hold variables for a Left Hand Side (LHS) and Right Hand Side (R
 
 - Build: Once a singleton operation finds a relation, or the parser holds two relations in LHS and RHS variables, it assumes it has all pieces to construct a new relation node to put it together. For each case, there will be many checks in order to make sure no edge case of invalid syntax slips through. If there is still part of the input line remaining, build mode looks for an operation to compound with the next relation. If there is no more characters, it should exit out and return the last built relation node as the result/top of the relation tree. Otherwise, remainging or unecesarry characters will throw an error if they cannot build into something.
 
+
+# Boolean Logic Class and Parser
+
+Relation node's conditions are stored as strings until it is time to resolve the query. This calls on the parser and logic of the boolean class. It works almost identical to relation nodes, having a parser that builds a tree and is solved recursively. However it is much simpler due to how boolean statements are strict and straightforward.
+
+### Boolean Class Structure
+
+```mermaid
+classDiagram
+    booleanStatement <|-- compoundStatement
+    booleanStatement: String lhs
+    booleanStatement: String rhs
+    booleanStatement: String booleanOp
+    booleanStatement: String userInput
+    booleanStatement: evaluate(row)
+    class compoundStatement{
+      booleanStatement lhsBoolean
+      booleanStatement rhsBoolean
+      String compoundOp
+    }
+```
+
+There's two main classes. Boolean statement and compound statements. Boolean statement nodes represent any type of statement, such as: 
+- (A > B)
+- (C == 'Justin')
+- (D <= 3)
+
+Compound statement nodes are simply lhs and rhs boolean statements joined by 'and' or 'or' clauses. Exampels would be:
+- (A > B) and (C == 'Kuzmin')
+- (A < B) or (D >= 3)
+
+These allow chaining boolean statements together. **Nested statements are valid** such as: ((C == 'klai' and E == 'vhada') or (D > 100)) and (A > B)
+
+Boolean statements hold a string representation of all components of the statement, which when given a row from a dataframe table, can be used to evaluate the actual logic. This is done by checking for both the left and right hand, determining if the string is a constant value or an attribute from the row. The actual value is fetched from the table if needed, both variables are formatted and converted to the actual data type, in order to run the actual logic. Some examples of different types of variables and valid boolean statements are:
+- A < B
+- R.id == S.id
+- R.id == 'marinj5'
+- B > 59
+
+The best way to handle these variables and their conversions is still being evaluted. Check the [issue](https://github.com/JMAR059/rex/issues/9) on it for updates.
+
+Evaluate runs this logic recursively, and compoundStatements compare according to their compound clause to choose the logic for its boolean statements appropriately.
+
+### Parser
+
+The parser works in a linear way, always knowing what comes next to form the next part of a boolean statment, being chained by compound statements. The linear process is due to the strict syntax and semantics of boolean logic.
+```mermaid
+flowchart TD
+    Start{Start} --> lhsVariable
+    lhsVariable[LHS Variable] -->|first boolean variable found| boolSymbol[Boolean Symbol]
+    boolSymbol --> |second boolean variable found| rhsVariable[RHS Variable]
+    rhsVariable --> andOr
+    andOr[and/or]
+    andOr -->|valid character| lhsVariable
+    rhsVariable -.->|End of input|End{End}
+```
+On top of the main logic, there are two things to note. The parser always symbolizes boolean operations like <=, >=, ==, != to their single character     "≤", "≥", "=", "≠". In addition, like the relational algebra parser, finding parenthesis triggers recursion for when constructing a booleanStatement. This allows statements such as (A > 3 and A < 6) or (A == 10) to be built appropriately and have correct logic when solving the tree createdd from it.
