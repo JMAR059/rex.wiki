@@ -17,7 +17,7 @@ There are some special syntax rules to help with the parser and also mirror the 
 * Theta Join (⨝_c): R join_{R.id = S.id} S | R ⨝_{R.id = S.id}
 
 ### Flow of Model:
-1. A query string built from examples like above is passed into the symbolize function. This converts each text represented operation into its symbol, for use in the parser.
+1. A query string is passed into the symbolize function. This converts each text represented operation into its symbol, for use in the parser.
 2. The cleaned line is passed to the relationalParser, where it gets converted into a tree representation of how the query is built. A dictionary of known relations with dataframes of their data must be provided at parsing time if the result of the query needs to be calculated. The parser returns the head of the tree. Example of known relations dictionary:
 ```
     dataframeR = pd.DataFrame({'ID': [1, 2, 3],
@@ -29,7 +29,7 @@ There are some special syntax rules to help with the parser and also mirror the 
     knownRelations['R'] = dataframeR
     knownRelations['S'] = dataframeS
 ```
-3. To calculate the results, call .resolve() from the top of the tree to recursively calculate the query from the bottom up. The method call returns the resulting dataframe, however each node holds their own dataframe from each step to analyze how they are calculated. 
+3. To calculate the results, call .resolve() from the top of the tree to recursively calculate the query from the bottom up. The method call returns the resulting dataframe, however each node holds their own dataframe from each step to analyze how they are calculated. This method also uses [booleanNodes.py](https://github.com/JMAR059/rex/blob/main/src/relationalAlgebra/booleanNodes.py) and [booleanParsing.py](https://github.com/JMAR059/rex/blob/main/src/relationalAlgebra/booleanParsing.py) to handle the logic of the conditionals.
 
 Steps 1 and 2 can be found in [relationParsing.py](https://github.com/JMAR059/rex/blob/main/src/relationalAlgebra/relationParsing.py), Step 3 can be found in [relationNodes.py](https://github.com/JMAR059/rex/blob/main/src/relationalAlgebra/relationNodes.py).
 
@@ -85,17 +85,32 @@ The nodes' most important attributes are the resultDF, pointers, and 'op' symbol
 # Relational Algebra Parser
 
 ### Algorithm Overview
-The relational algebra parser works similarly to any basic text parser, finding patterns by going one character at a time, building components from the next characters as the syntax allows, then repeating the process. The parser is no different, going through the line determing what a character builds next based on the rules of relational algebra. The following flow diagram has been constructed as a high level overview of the algorithm. Boxes indicate components/'building modes' of what is being built from the next few characters, and arrows represent conditions for the characters that trigger the parser to decide what the next component is. For example, the start of a query (thus the parser) can be begin with an operation character or a relation, but this depends on whether what was found was a singleton operation symbol or a first valid character of a relation.
+The relational algebra parser works similarly to any basic text parser, finding patterns by going one character at a time, building components from the next characters as the syntax allows, then repeating the process. The parser is no different, with the the rules of syntax being that of relational algebra in the Database Systems class. The following flow diagram has been constructed pseudo overview of the algorithm in code. Boxes indicate components/'building modes' of what is being built from the next few characters, and arrows represent conditions for the characters that trigger the parser to decide what the next component is. For example, the start of a query (thus the parser) can be begin with an operation character or a relation, but this depends on whether what was found was a singleton operation symbol or a first valid character of a relation. If the parser finds something else other than the paths going out of it, an value error will occur.
 
 ```mermaid
 flowchart TD
     A{Start} -->|singleton operation| operation[operation]
     A --> |valid relation character| Relation[Relation]
     Relation --> |non singleton operation| operation[Operation Symbol]
-    operation --> |optional or needed condition|condition[Condition]
+    operation --> |possible needed condition|condition[Condition]
     operation --> |valid relation character| Relation
     condition --> Relation
     Relation -.-> |singleOp or two relations already found|Build
     Build --> |non singleton operation|operation
     Build -.-> |end of input line| End{Done}
 ```
+
+### Parser Components
+
+The parser will hold variables for a Left Hand Side (LHS) and Right Hand Side (RHS) relational nodes, operation symbol/character, and a condition string. Stepping through the input string, the parser will fill these to build new a new relation node and put it in place of the LHS variable, looking for its next operation and RHS variable. Each mode can be explained with relational algebra syntax: 
+
+- Start: The beginning of any query can only be either a relation or singleton operation (select, project). Thus, the start is expecting to find of these in the input first. Other operation symbols will result in an error.
+
+- Operation Symbol/Character: Looking for a symbol only happens in three scenarios. First, the start looking for a singleton operation. Second is after parsing a relation, a symbol to operation between another relation can be given such as in: R _ S. Third is after build mode, in order to compound multiple relations such as in R x S _ T. Once a symbol is parsed, the next step would be to supply it a condition, if required in cases singleton operations, or another relation to complete the operation. (*In code, join operations can find either a symbol or relation next, since the naturalJoin and thetaJoin symbols are the same. Thus, the conditional after is what distinguishes the join as a thetaJoin from naturalJoin, as is usual in relational algebra)
+
+- Condition: A condition must always be put after operations that use it. These are: select, project, and *thetaJoin. The condition for a select and thetaJoin will be based on a boolean statement having to do with the attributes of the relation(s). This logic is handled by the `booleanNode` class. The condition string of project, will be a simple comma seperated string of the columns to keep. No matter what condition is found, syntax dictates there must always be a relation that comes next.
+
+- Relation: Parsing a relation can start from 3 places: mandatory after a condition, after most operation symbols, and possibly at the start if it is the first thing found. Relations are found if syntax allows *and* valid characters that can be part of a relation appear. This triggers parsing the string until a space is found, in order to get the full name. Check the `validRelationChar` function in [`relationParsing.py`](https://github.com/JMAR059/rex/blob/main/src/relationalAlgebra/relationParsing.py) for what is being treated as such, but it should mostly be alphanumeric characters only. Once the relation has been found, if there are two stored relations on the LHS and RHS node variables, it is time to go into build mode to call constructors, otherwise, a non singleton operation must come next by syntax in order to piece operations together (R _ S). The last important thing to note, is that a relation can also be parsed from parenthesis. If found, the parser acts on the string in between the () as its own query first, and returns the resulting node as the relation in its place. This syntax allows control over the order of certain operations.
+
+- Build: Once a singleton operation finds a relation, or the parser holds two relations in LHS and RHS variables, it assumes it has all pieces to construct a new relation node to put it together. For each case, there will be many checks in order to make sure no edge case of invalid syntax slips through. If there is still part of the input line remaining, build mode looks for an operation to compound with the next relation. If there is no more characters, it should exit out and return the last built relation node as the result/top of the relation tree. Otherwise, remainging or unecesarry characters will throw an error if they cannot build into something.
+
