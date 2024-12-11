@@ -6,7 +6,7 @@ Backend development was done using Visual Studio Code and Ubuntu to run python3 
 - [Visual Studio Code to Connect with WSL Connection](https://learn.microsoft.com/en-us/windows/wsl/tutorials/wsl-vscode) (Recommended to connect Ubuntu directly into VSC)
 
 
-# Starting work on REX
+# Starting work on REX Backend
 
 1. Fork your own copy of the repo and clone it
 2. Create a branch based on a new feature you are planning to add
@@ -14,3 +14,10 @@ Backend development was done using Visual Studio Code and Ubuntu to run python3 
 4. Try to keep coding style consistent, we followed a style similar to [Hitch Hiker's Guide to Python](https://docs.python-guide.org/writing/style/) and enjoy CamelCase. We also would recommend CodeAesthetic's short videos on [Naming](https://www.youtube.com/watch?v=-J3wNP6u5YU), [Indentation](https://www.youtube.com/watch?v=CFRhGnuXG-4), and [Commenting](https://www.youtube.com/watch?v=Bf7vDBBOBUA)
 5. Once its ready, create a pull request and write how you tested your code to work
 
+# Starting work on REX Frontend
+
+- Fork a copy of the repository and clone it locally.
+- cd into 'proj'.
+- run 'npm install' to have all the required dependencies.
+- run 'npm run dev' and follow the link to view the front-end.
+- Create a PR! Needs to be well documented (see above videos for tips) and tested (please describe how you did it).
